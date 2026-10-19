@@ -24,7 +24,7 @@ async def index():
     </head>
     <body>
         <h1>📊 Business CRM System</h1>
-        <p>Το σύστημα λειτουργεί κανονικά!</p>
+        
         
         <h3>🔗 Endpoints:</h3>
         <ul>

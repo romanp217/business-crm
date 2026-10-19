@@ -11,3 +11,4 @@ crm.db
 
 # Alembic (optional, keep only versions)
 alembic/__pycache__/
+.venv/
