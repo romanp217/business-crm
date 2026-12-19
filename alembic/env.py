@@ -7,12 +7,13 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from logging.config import fileConfig
 
-from app.models.database import Base
+from app.models.database import DATABASE_URL, Base
 
 from app.models import customer, invoice   # noqa
 
 config = context.config
 fileConfig(config.config_file_name)
+config.set_main_option("sqlalchemy.url", DATABASE_URL)
 
 target_metadata = Base.metadata
 

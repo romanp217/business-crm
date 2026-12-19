@@ -1,14 +1,12 @@
 # Python
 __pycache__/
-*.pyc
-*.pyo
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
 venv/
-.env
-
-# Database
-crm.db
-*.db
-
-# Alembic (optional, keep only versions)
-alembic/__pycache__/
 .venv/
+
+# Environment and local data
+.env
+*.db

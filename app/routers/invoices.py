@@ -1,25 +1,54 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
-from app.models.database import SessionLocal
+
+from app.models.customer import Customer
+from app.models.database import get_db
 from app.models.invoice import Invoice
+from app.schemas.invoice import InvoiceCreate, InvoiceRead, InvoiceUpdate
 
-router = APIRouter()
+router = APIRouter(prefix="/invoices", tags=["invoices"])
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
-@router.get("/invoices")
-def get_invoices(db: Session = Depends(get_db)):
-    return db.query(Invoice).all()
+def _get_or_404(db: Session, invoice_id: int) -> Invoice:
+    invoice = db.get(Invoice, invoice_id)
+    if invoice is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invoice not found")
+    return invoice
 
-@router.post("/invoices")
-def create_invoice(customer_id: int, amount: float, description: str, db: Session = Depends(get_db)):
-    new_inv = Invoice(customer_id=customer_id, amount=amount, description=description)
-    db.add(new_inv)
+
+@router.get("", response_model=list[InvoiceRead])
+def list_invoices(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    return db.query(Invoice).order_by(Invoice.id).offset(skip).limit(limit).all()
+
+
+@router.post("", response_model=InvoiceRead, status_code=status.HTTP_201_CREATED)
+def create_invoice(payload: InvoiceCreate, db: Session = Depends(get_db)):
+    if db.get(Customer, payload.customer_id) is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Customer does not exist")
+    invoice = Invoice(**payload.model_dump())
+    db.add(invoice)
     db.commit()
-    db.refresh(new_inv)
-    return new_inv
+    db.refresh(invoice)
+    return invoice
+
+
+@router.get("/{invoice_id}", response_model=InvoiceRead)
+def get_invoice(invoice_id: int, db: Session = Depends(get_db)):
+    return _get_or_404(db, invoice_id)
+
+
+@router.patch("/{invoice_id}", response_model=InvoiceRead)
+def update_invoice(invoice_id: int, payload: InvoiceUpdate, db: Session = Depends(get_db)):
+    invoice = _get_or_404(db, invoice_id)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(invoice, field, value)
+    db.commit()
+    db.refresh(invoice)
+    return invoice
+
+
+@router.delete("/{invoice_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_invoice(invoice_id: int, db: Session = Depends(get_db)):
+    invoice = _get_or_404(db, invoice_id)
+    db.delete(invoice)
+    db.commit()
